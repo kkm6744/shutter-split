@@ -10,7 +10,9 @@
 
 </div>
 
-设计稿改了哪里？修图前后的细节差多少？把两张图拖进页面，下载一个 HTML 文件。对方用浏览器打开，断网也能移动分隔线、叠加画面和查看差异。
+想让同事看镜头边缘的一小圈改动？[打开相机样图](https://kkm6744.github.io/shutter-split/?lang=zh)，连点两次「＋」，把那一圈拖到画面中间，导出 HTML。对方在手机浏览器里打开文件，看到的就是你选好的 4 倍特写。点「400%」可以退回全图。
+
+[下载这个特写样例](https://github.com/kkm6744/shutter-split/releases/latest/download/camera-detail.html)就能断网试。文件里保留了两张完整的对齐图。
 
 ## 做一次对比
 

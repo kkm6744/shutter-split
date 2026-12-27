@@ -2,8 +2,8 @@ import { page } from './page.mjs';
 import { boundedSize, fitImage, surface } from './images.mjs';
 
 export function htmlFile(viewer) {
-  const { images, labels, tags, zh, mode, position, tolerance } = viewer;
-  const data = { zh, mode, position, tolerance, tags, labels: tags ? labels : ['', ''],
+  const { images, labels, tags, zh, mode, position, tolerance, zoom, offset } = viewer;
+  const data = { zh, mode, position, tolerance, zoom, offset, tags, labels: tags ? labels : ['', ''],
     images: images.map(canvas => canvas.toDataURL('image/png')) };
   return new Blob([page(READER_CSS, READER_JS, data)], { type: 'text/html;charset=utf-8' });
 }

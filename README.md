@@ -10,7 +10,9 @@
 
 </div>
 
-Show a design change in a pull request. Compare a render to its clay model. Let someone inspect a photo edit at 8× zoom. Drop two images into ShutterSplit and send the comparison as a single HTML file. The recipient can open it in a browser with the network turned off.
+“Look at the rim of the lens” is easier to show than to explain. [Open the camera example](https://kkm6744.github.io/shutter-split/), press **+** twice, then drag the lens into the middle. Export **HTML** and open that file on a phone. It starts at the same spot at 4×. Tap **400%** to see the whole camera again.
+
+[Download the close-up](https://github.com/kkm6744/shutter-split/releases/latest/download/camera-detail.html) to try it offline. Both complete frames travel with the file.
 
 ## Pick a format
 

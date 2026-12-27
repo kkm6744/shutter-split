@@ -1,6 +1,6 @@
 {
   "name": "shutter-split",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Compare two images and export a standalone slider, animated GIF or PNG, entirely in your browser.",
   "license": "MIT",

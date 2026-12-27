@@ -32,7 +32,7 @@ async function download(type, base) {
   const file = join(scratch, base + '.' + type);
   await download.saveAs(file);
   console.log(base, type, readFileSync(file).length, 'bytes');
-  if (capture && base === 'demo') copyFileSync(file, 'dist/demo.' + type);
+  if (capture && ['demo', 'detail'].includes(base)) copyFileSync(file, 'dist/' + base + '.' + type);
   return file;
 }
 
@@ -52,6 +52,48 @@ async function examine(file) {
   await tab.keyboard.press('Escape');
   assert.equal(await tab.locator('body.expanded').count(), 0);
   await tab.close();
+}
+
+// Measure the image coordinate at the center, independent of the output viewport.
+async function center(tab) {
+  return tab.locator('#board').evaluate(board => {
+    const frame = board.getBoundingClientRect();
+    const image = board.querySelector('#back canvas').getBoundingClientRect();
+    return [(frame.x + frame.width / 2 - image.x) / image.width,
+      (frame.y + frame.height / 2 - image.y) / image.height];
+  });
+}
+
+async function checkDetail() {
+  await page.click('#plus');
+  await page.click('#plus');
+  const frame = await page.locator('#board').boundingBox();
+  const point = (x, y) => page.mouse.move(frame.x + frame.width * x, frame.y + frame.height * y);
+  await point(.75, .42);
+  await page.mouse.down();
+  await point(.35, .70);
+  await page.mouse.up();
+  const expected = await center(page);
+  const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < .002);
+  assert.ok(near(expected, [.60, .43]), '4x pan');
+  const file = await download('html', 'detail');
+  const tab = await context.newPage();
+  await tab.setViewportSize({width: 360, height: 730});
+  await tab.goto(pathToFileURL(file).href);
+  await tab.waitForSelector('#front canvas');
+  assert.equal(await tab.innerText('#scale'), '400%');
+  assert.ok(near(await center(tab), expected), 'the phone opens on the same detail');
+  await tab.click('[data-mode=diff]');
+  await tab.setViewportSize({width: 1220, height: 800});
+  await tab.click('#expand');
+  assert.ok(near(await center(tab), expected), 'resize and difference mode preserve focus');
+  await tab.click('#scale');
+  assert.equal(await tab.innerText('#scale'), '100%');
+  assert.ok(near(await center(tab), [.5, .5]));
+  await tab.close();
+  await page.click('#reset');
+  assert.equal(await page.innerText('#scale'), '100%');
+  assert.ok(near(await center(page), [.5, .5]));
 }
 
 async function checkWidths() {
@@ -88,6 +130,7 @@ try {
   }
   const original = await download('html', 'demo');
   await examine(original);
+  await checkDetail();
   await download('png', 'demo');
   await download('gif', 'demo');
   await page.click('#download');
@@ -137,7 +180,7 @@ try {
   assert(!noNames.includes('Label '));
   assert.deepEqual(requests, target.startsWith('https:') ? [target] : []);
   assert.deepEqual(errors, []);
-  console.log('PASS. Downloads, viewer, cancellation, drag, playback, zoom, labels, import rollback, zero outgoing requests after load.');
+  console.log('PASS. Saved framing across screen sizes, downloads, viewer, cancellation, drag, playback, zoom, labels, import rollback, zero outgoing requests after load.');
 } catch (e) {
   console.error(errors.slice(0,5));
   throw e;

@@ -7,7 +7,7 @@ async function start() {
   const images = await Promise.all(data.images.map(fromURL));
   mount(true);
   const viewer = new Viewer(data.zh, data);
-  viewer.set(images.map(image => image.canvas), data.labels);
+  viewer.set(images.map(image => image.canvas), data.labels, data);
   document.title = data.labels.join(' ↔ ') + ' · ShutterSplit';
 }
 start().catch(() => {

@@ -12,7 +12,7 @@ const words = {
   hint: ['Drop files here or paste from clipboard', '支持拖放或粘贴图片'],
   align: ['Fit image B', '图片 B 适配'], contain: ['Contain', '完整显示'], cover: ['Cover', '居中裁切'],
   stretch: ['Stretch', '拉伸'], export: ['Export', '导出'], save: ['Download', '下载'],
-  html: ['Interactive slider. Both images are included. Opens offline in a browser.', '导出可交互的对比网页，包含两张完整的对齐图。浏览器离线可用。'],
+  html: ['Opens offline at your current zoom and position. Both full images are included.', '打开网页时保留当前缩放和位置。文件含两张完整的对齐图，断网也能看。'],
   png: ['A flat snapshot of the current comparison, at the full working size.', '按工作画布尺寸保存当前对比效果，导出为一张静态图。'],
   gif: ['Looping left-to-right reveal for a README or a post. Up to 900 px.', '左右往返的分屏对比动图，适合文档或社交平台，最长边 900 像素。'],
   preview: ['Reset demo', '恢复示例'], privacy: ['Images stay on your device', '图片仅在本机处理'],

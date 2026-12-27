@@ -97,7 +97,10 @@ export class Viewer {
         if (event.pointerId !== e.pointerId) return;
         const rect = board.getBoundingClientRect();
         if (pan) {
-          this.offset = [x + event.clientX - e.clientX, y + event.clientY - e.clientY];
+          // Keep the same image detail centered when the reader resizes.
+          if (!rect.width || !rect.height) return;
+          this.offset = [x + (event.clientX - e.clientX) / rect.width,
+            y + (event.clientY - e.clientY) / rect.height];
           this.transform();
         } else if (this.mode !== 'diff') {
           this.position = clamp(Math.round(100 * (event.clientX - rect.left) / rect.width), 0, 100);
@@ -125,11 +128,14 @@ export class Viewer {
     });
   }
 
-  set(images, labels) {
+  set(images, labels, { zoom = 1, offset = [0, 0] } = {}) {
     this.stop();
     this.images = images;
     this.labels = labels;
-    this.zoomBy(0);
+    this.zoom = [1, 2, 4, 8].includes(zoom) ? zoom : 1;
+    this.offset = Array.isArray(offset) && offset.length === 2 && offset.every(Number.isFinite)
+      ? offset : [0, 0];
+    this.showZoom();
     this.layout();
     this.choose(this.mode);
   }
@@ -168,21 +174,25 @@ export class Viewer {
     const prev = this.zoom;
     this.zoom = step ? clamp(prev * 2 ** step, 1, 8) : 1;
     this.offset = this.offset.map(x => x * this.zoom / prev);
+    this.showZoom();
+    this.transform();
+  }
+
+  showZoom() {
     byId('scale').textContent = this.zoom * 100 + '%';
     byId('dragHint').dataset.t = this.zoom === 1 ? 'move' : 'pan';
     if (this.t) byId('dragHint').textContent = this.t(byId('dragHint').dataset.t);
     byId('minus').disabled = this.zoom === 1;
     byId('plus').disabled = this.zoom === 8;
     byId('board').classList.toggle('magnified', this.zoom > 1);
-    this.transform();
   }
 
   transform() {
     const board = byId('board');
-    const limits = [board.clientWidth, board.clientHeight].map(n => n * (this.zoom - 1) / 2);
-    this.offset = this.offset.map((x, i) => clamp(x, -limits[i], limits[i]));
+    const limit = (this.zoom - 1) / 2;
+    this.offset = this.offset.map(x => clamp(x, -limit, limit));
     const [x, y] = this.offset;
-    board.style.setProperty('--view', `translate(${x}px,${y}px) scale(${this.zoom})`);
+    board.style.setProperty('--view', `translate(${100 * x}%,${100 * y}%) scale(${this.zoom})`);
   }
 
   choose(mode) {
