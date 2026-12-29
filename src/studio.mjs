@@ -1,6 +1,6 @@
 import { Viewer, mount, byId } from './viewer.mjs';
-import { fitImage, openImage, fromURL } from './images.mjs';
-import { htmlFile, pngFile, gifFile, save } from './export.mjs';
+import { boundedSize, fitImage, openImage, fromURL, visibleRect } from './images.mjs';
+import { croppedView, htmlFile, pngFile, gifFile, save } from './export.mjs';
 import { icon } from './icons.mjs';
 
 const controls = (i, id) => `
@@ -30,6 +30,7 @@ function editor() {
       <section class="export">
         <div class="bar heading"><h2 data-t="export"></h2><small id="resolution"></small></div>
         <div class="segments formats">${['html', 'gif', 'png'].map(f => `<button data-format="${f}">${f.toUpperCase()}</button>`).join('')}</div>
+        <label class="crop"><input id="crop" type="checkbox" autocomplete="off" aria-describedby="detail"><span data-t="crop"></span></label>
         <p id="detail" data-t="html"></p>
         <button id="download">${icon('save')}<span data-t="save"></span> <b>HTML</b></button>
         <button id="cancel" hidden data-t="stop"></button>
@@ -61,6 +62,13 @@ class Studio {
     document.querySelectorAll('[data-format]').forEach(button => {
       button.onclick = () => this.select(button.dataset.format);
     });
+    this.view.onTransform = () => {
+      if (byId('crop').checked) this.describeExport();
+    };
+    byId('crop').onchange = () => {
+      if (byId('crop').checked && this.view.zoom === 1) this.view.zoomBy(1);
+      this.describeExport();
+    };
     byId('download').onclick = () => this.download();
     byId('cancel').onclick = () => this.task?.abort();
   }
@@ -70,6 +78,7 @@ class Studio {
     this.next = 0;
     this.sources = this.samples.map((image, i) => ({ ...image, key: i ? 'demoB' : 'demoA' }));
     byId('fit').value = 'contain';
+    byId('crop').checked = false;
     Object.assign(this.view, { position: 50, tags: true, mode: 'split', tolerance: 12 });
     this.align();
   }
@@ -96,13 +105,25 @@ class Studio {
     this.select(this.format);
   }
 
+  exportRect() {
+    const { images, zoom, offset } = this.view;
+    return byId('crop').checked ? visibleRect(images[0], zoom, offset) : images[0];
+  }
+
+  describeExport() {
+    const rect = this.exportRect();
+    const cropped = byId('crop').checked;
+    const key = !rect ? 'zoomFirst' : cropped ? 'crop_' + this.format : this.format;
+    const size = rect && boundedSize(rect.width, rect.height, this.format === 'gif' ? 900 : Infinity);
+    byId('resolution').textContent = rect ? size.join(' × ') : '—';
+    byId('detail').dataset.t = key;
+    byId('detail').textContent = this.view.t(key);
+    byId('download').disabled = !rect || !!this.task;
+  }
+
   select(format) {
     this.format = format;
-    const { width, height } = this.view.images[0];
-    const scale = format === 'gif' ? Math.min(1, 900 / Math.max(width, height)) : 1;
-    byId('resolution').textContent = `${Math.max(1, Math.round(width * scale))} × ${Math.max(1, Math.round(height * scale))}`;
-    byId('detail').dataset.t = format;
-    byId('detail').textContent = this.view.t(format);
+    this.describeExport();
     byId('download').querySelector('b').textContent = format.toUpperCase();
     for (const button of document.querySelectorAll('[data-format]')) {
       button.setAttribute('aria-pressed', button.dataset.format === format);
@@ -175,7 +196,8 @@ class Studio {
   }
 
   async download() {
-    if (this.task) return;
+    const rect = this.exportRect();
+    if (this.task || !rect) return;
     this.view.stop();
     this.task = new AbortController();
     const format = this.format;
@@ -183,13 +205,14 @@ class Studio {
     const button = byId('download');
     button.disabled = true;
     try {
+      const view = byId('crop').checked ? croppedView(this.view, rect) : this.view;
       let blob;
-      if (format === 'html') blob = htmlFile(this.view);
-      if (format === 'png') blob = await pngFile(this.view);
+      if (format === 'html') blob = htmlFile(view);
+      if (format === 'png') blob = await pngFile(view);
       if (format === 'gif') {
         cancel.hidden = false;
         button.hidden = true;
-        blob = await gifFile(this.view.images, this.task.signal, percent => {
+        blob = await gifFile(view.images, this.task.signal, percent => {
           cancel.textContent = `${this.view.t('stop')} · ${percent}%`;
         });
       }
@@ -198,11 +221,11 @@ class Studio {
     } catch (error) {
       if (error.name !== 'AbortError') this.message('fail');
     } finally {
-      button.disabled = false;
       button.hidden = false;
       cancel.hidden = true;
       cancel.textContent = this.view.t('stop');
       this.task = null;
+      this.describeExport();
     }
   }
 }

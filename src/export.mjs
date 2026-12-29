@@ -1,5 +1,13 @@
 import { page } from './page.mjs';
-import { boundedSize, fitImage, surface } from './images.mjs';
+import { boundedSize, cropCanvas, fitImage, surface } from './images.mjs';
+
+// Encode only new, cropped canvases. The exported reader has no original to zoom back to.
+export function croppedView(view, rect) {
+  const { labels, tags, zh, mode, position, tolerance } = view;
+  const images = view.images.map(image => cropCanvas(image, rect));
+  const heat = mode === 'diff' ? { canvas: cropCanvas(view.heat.canvas, rect) } : null;
+  return { labels, tags, zh, mode, position, tolerance, images, heat, zoom: 1, offset: [0, 0] };
+}
 
 export function htmlFile(viewer) {
   const { images, labels, tags, zh, mode, position, tolerance, zoom, offset } = viewer;

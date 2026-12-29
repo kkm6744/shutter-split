@@ -32,7 +32,7 @@ async function download(type, base) {
   const file = join(scratch, base + '.' + type);
   await download.saveAs(file);
   console.log(base, type, readFileSync(file).length, 'bytes');
-  if (capture && ['demo', 'detail'].includes(base)) copyFileSync(file, 'dist/' + base + '.' + type);
+  if (capture && ['demo', 'detail', 'crop'].includes(base)) copyFileSync(file, 'dist/' + base + '.' + type);
   return file;
 }
 
@@ -91,9 +91,58 @@ async function checkDetail() {
   assert.equal(await tab.innerText('#scale'), '100%');
   assert.ok(near(await center(tab), [.5, .5]));
   await tab.close();
+  await checkCrop();
   await page.click('#reset');
   assert.equal(await page.innerText('#scale'), '100%');
   assert.ok(near(await center(page), [.5, .5]));
+}
+
+async function checkCrop() {
+  await page.check('#crop');
+  const size = (await page.innerText('#resolution')).split(' × ').map(Number);
+  assert.ok([449,450].includes(size[0]) && [264,265].includes(size[1]));
+  const file = await download('html', 'crop');
+  const rendered = await context.newPage();
+  await rendered.setViewportSize({width: 360, height: 730});
+  await rendered.goto(pathToFileURL(file).href);
+  await rendered.waitForSelector('#front canvas');
+  assert.equal(await rendered.innerText('#scale'), '100%');
+  // Derive the source rectangle from the DOM independently of the editor's export logic.
+  const expected = await page.evaluate(([width,height]) => {
+    const board = document.querySelector('#board').getBoundingClientRect();
+    return ['front','back'].map(id => {
+      const source = document.querySelector('#' + id + ' canvas');
+      const bounds = source.getBoundingClientRect();
+      const x = Math.ceil((board.left - bounds.left) / bounds.width * source.width - .001);
+      const y = Math.ceil((board.top - bounds.top) / bounds.height * source.height - .001);
+      const result = document.createElement('canvas');
+      result.width = width;
+      result.height = height;
+      const pixels = source.getContext('2d').getImageData(x, y, width, height);
+      result.getContext('2d').putImageData(pixels, 0, 0);
+      return result.toDataURL();
+    });
+  }, size);
+  const data = JSON.parse(readFileSync(file, 'utf8').split('id="pair">')[1].split('</script>')[0]);
+  assert.equal(data.images.length, 2);
+  for (const [i, image] of data.images.entries()) assert.ok(image === expected[i], 'cropped pixels ' + i);
+  await rendered.click('[data-mode=diff]');
+  assert.deepEqual(await rendered.locator('#back canvas').evaluate(el => [el.width, el.height]), size);
+  await rendered.close();
+  const gif = readFileSync(await download('gif', 'crop'));
+  assert.deepEqual([gif.readUInt16LE(6), gif.readUInt16LE(8)], size);
+  await page.click('[data-mode=diff]');
+  const png = readFileSync(await download('png', 'crop'));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], size);
+  await page.click('#scale');
+  assert.equal(await page.isDisabled('#download'), true, 'no implicit full-image fallback');
+  await page.uncheck('#crop');
+  assert.equal(await page.isEnabled('#download'), true);
+  await page.check('#crop');
+  assert.equal(await page.innerText('#scale'), '200%');
+  await page.click('#language');
+  assert.match(await page.innerText('#detail'), /当前区域/);
+  await page.click('#language');
 }
 
 async function checkWidths() {

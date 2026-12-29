@@ -84,3 +84,26 @@ export function differenceMap([a, b], tolerance) {
   ctx.putImageData(data[0], 0, 0);
   return { canvas, count, total: width * height };
 }
+
+// Offset is expressed in viewport widths/heights, after centering the scaled image.
+// Round both edges inward. A partial source pixel must not widen the export.
+export function visibleRect({ width, height }, zoom, [dx, dy]) {
+  if (zoom <= 1) return null;
+  function interval(size, offset) {
+    const center = size * (.5 - offset / zoom);
+    const half = size / (2 * zoom);
+    return [Math.max(0, Math.ceil(center - half)), Math.min(size, Math.floor(center + half))];
+  }
+  const [x, right] = interval(width, dx);
+  const [y, bottom] = interval(height, dy);
+  if (right <= x || bottom <= y) return null;
+  return { x, y, width: right - x, height: bottom - y };
+}
+
+export function cropCanvas(source, { x, y, width, height }) {
+  const canvas = surface(width, height);
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(source, x, y, width, height, 0, 0, width, height);
+  return canvas;
+}

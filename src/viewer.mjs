@@ -192,6 +192,7 @@ export class Viewer {
     const limit = (this.zoom - 1) / 2;
     this.offset = this.offset.map(x => clamp(x, -limit, limit));
     const [x, y] = this.offset;
+    this.onTransform?.();
     board.style.setProperty('--view', `translate(${100 * x}%,${100 * y}%) scale(${this.zoom})`);
   }
 

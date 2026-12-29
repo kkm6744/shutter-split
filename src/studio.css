@@ -25,7 +25,11 @@ select { border-radius:7px; border:1px solid #414247; padding:6px 8px; backgroun
 .formats { display:flex; width:100% }
 .formats button { flex:1; font-size:13px; height:32px; padding-inline:4px; font-weight:600 }
 .formats button[aria-pressed=true] { color:var(--lime) }
-#detail { margin:13px auto 17px; min-height:3em }
+.crop { display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; min-height:26px; margin-top:10px }
+.crop input { width:16px; height:16px; margin:0; accent-color:var(--lime); cursor:pointer }
+.crop:has(:checked) { color:var(--lime) }
+#download:disabled { opacity:.45; cursor:not-allowed }
+#detail { margin:6px auto 13px; min-height:3em }
 #download,#cancel { background:var(--lime); color:#11150b; letter-spacing:-.25px; font-weight:700; gap:5px; font-size:15px; height:48px }
 #download svg { margin-right:3px; stroke-width:2.1 }
 #download:hover,#cancel:hover { background:#e1ff8c }

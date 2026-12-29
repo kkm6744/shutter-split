@@ -14,13 +14,17 @@
 
 [Download the close-up](https://github.com/kkm6744/shutter-split/releases/latest/download/camera-detail.html) to try it offline. Both complete frames travel with the file.
 
+**Send just the lens.** Check **Export visible area only**, pan to frame your detail, then download HTML, GIF or PNG. At 100% the checkbox zooms to 2× for you. The editor rounds partial edge pixels inward and shows the output dimensions. Resetting to 100% blocks export until you zoom in again or turn cropping off.
+
+[Open the cropped example offline](https://github.com/kkm6744/shutter-split/releases/latest/download/camera-crop.html) · [See the cropped GIF](media/lens.gif)
+
 ## Pick a format
 
 | Export | What the recipient gets |
 | --- | --- |
 | **HTML** | An interactive viewer with the two aligned images. Drag, blend, check differences, zoom and pan. |
 | **GIF** | An 88-frame looping wipe for a README or post. Up to 900 px on the long edge. |
-| **PNG** | A flat image of the current split, blend or difference map. The full working frame is exported, regardless of zoom. |
+| **PNG** | A flat image of the current split, blend or difference map. Full frame by default, or just the visible area when checked. |
 
 The animation above is a real GIF export. [Download it](media/demo.gif), or [open the same pair in the editor](https://kkm6744.github.io/shutter-split/).
 
@@ -39,7 +43,7 @@ Use **← / →** to step, **Shift + ← / →** for larger steps, **Space** for
 
 The editor processes images locally. It has no upload endpoint, analytics or remote libraries. Download the app once and open it from disk. Files are decoded and drawn onto a fresh canvas. Input filenames and original metadata are not copied to the export.
 
-**Check both images before sharing.** HTML includes both complete aligned frames and any visible labels. A GIF reveals both sides. Zoom, blending and a divider do not redact hidden details. Use a browser with JavaScript enabled to open HTML files.
+**Check both images before sharing.** By default HTML includes both complete aligned frames and any visible labels. With cropping enabled the editor cuts both aligned images before encoding. HTML and GIF still reveal both sides inside the crop. A divider or blend cannot hide private information. Use a browser with JavaScript enabled to open HTML files.
 
 The editor accepts up to 30 MiB and 40 megapixels per image. The working canvas follows A, with a maximum long edge of 2560 px. Transparency is composited on dark gray. The comparison measures aligned, resampled screen colors and uses a single frame of each input. A high-resolution HTML export can be several megabytes because both frames are stored as PNGs.
 
